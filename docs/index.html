@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LumaSight — Lightweight Brightness Mod for Fabric</title>
+  <meta name="description" content="Client-side brightness mod for Fabric (Minecraft 26.3) with dual-engine lighting, smart auto-cave detection, presets, timed boosts, and a three-tab settings menu." />
+  <meta property="og:title" content="LumaSight — Lightweight Brightness Mod for Fabric" />
+  <meta property="og:description" content="Dual-engine lighting (Gamma, Night Vision, Hybrid Auto for Iris), smart auto-cave sensor, presets, timed boosts, and zero external library dependencies." />
+  <meta property="og:image" content="https://rayastra.github.io/LumaSight/assets/icon.png" />
+  <meta property="og:url" content="https://rayastra.github.io/LumaSight/" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="LumaSight — Fabric Brightness Mod" />
+  <meta name="twitter:description" content="Lightweight client-side brightness mod for Minecraft 26.3 with Iris-safe Hybrid Auto mode and smart auto-cave detection." />
+  <meta name="twitter:image" content="https://rayastra.github.io/LumaSight/assets/icon.png" />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <style>
+    :root {
+      --bg: #0c141e;
+      --surface: #121d2b;
+      --surface-2: #172637;
+      --border: #233548;
+      --text: #e7edf0;
+      --muted: #8197ad;
+      --accent: #ffd36a;
+      --accent-soft: rgba(255, 211, 106, 0.14);
+      --accent-2: #fff4cf;
+      --ok: #3fb950;
+      --ok-soft: rgba(63, 185, 80, 0.12);
+      --warn: #d29922;
+      --radius: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(900px 420px at 50% -80px, rgba(255, 211, 106, 0.11), transparent 65%), var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(12, 20, 30, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      image-rendering: pixelated;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 14px;
+    }
+
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    .hero {
+      padding: 64px 0 44px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .hero-logo {
+      width: 164px;
+      height: 164px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 10px;
+      image-rendering: pixelated;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-family: var(--mono);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    .badge.ok {
+      color: var(--ok);
+      border-color: rgba(63, 185, 80, 0.35);
+      background: var(--ok-soft);
+    }
+
+    .badge.gold {
+      color: var(--accent);
+      border-color: rgba(255, 211, 106, 0.35);
+      background: var(--accent-soft);
+    }
+
+    h1 {
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.1;
+      margin: 0 0 14px;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 17px;
+      color: var(--muted);
+      max-width: 620px;
+      margin: 0 0 26px;
+    }
+
+    .cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .btn:hover {
+      border-color: var(--muted);
+      text-decoration: none;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #132030;
+      border-color: var(--accent);
+    }
+
+    .btn.primary:hover {
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+    }
+
+    section {
+      padding: 40px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    h2 {
+      font-size: 22px;
+      margin: 0 0 8px;
+      letter-spacing: -0.01em;
+    }
+
+    .lead {
+      color: var(--muted);
+      margin: 0 0 22px;
+      font-size: 15px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--surface-2);
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent-2);
+    }
+
+    pre {
+      margin: 0;
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: #091018;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .status-ok { color: var(--ok); font-weight: 600; }
+    .status-warn { color: var(--warn); font-weight: 600; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0 48px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .hero { grid-template-columns: 1fr; padding-top: 44px; }
+      .hero-logo { width: 112px; height: 112px; order: -1; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#top">
+        <img src="assets/icon.png" alt="LumaSight Icon" />
+        <span>LumaSight</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#versions">Versions</a>
+        <a href="#commands">Commands</a>
+        <a href="#setup">Setup</a>
+        <a href="https://github.com/RayAstra/LumaSight/releases">Releases</a>
+        <a href="https://github.com/RayAstra/LumaSight/issues">Issues</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <section class="hero" style="border-top: none;">
+      <div>
+        <div class="badges">
+          <span class="badge gold">v1.0.0</span>
+          <span class="badge ok">MC 26.3 Verified</span>
+          <span class="badge">Fabric Client</span>
+          <span class="badge">Java 25+</span>
+          <span class="badge">All Rights Reserved</span>
+        </div>
+        <h1>LumaSight</h1>
+        <p class="subtitle">
+          A lightweight client-side brightness mod for Fabric with dual-engine lighting,
+          smart auto-cave detection, presets, timed boosts, and a three-tab settings menu.
+          No telemetry, no external libraries, and never modifies <code>options.txt</code> gamma.
+        </p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/RayAstra/LumaSight/releases">Download Releases</a>
+          <a class="btn" href="https://github.com/RayAstra/LumaSight/issues">Report Issue</a>
+          <a class="btn" href="https://github.com/RayAstra/LumaSight/discussions">Discussions</a>
+          <a class="btn" href="https://www.rayverse.online">RayVerse</a>
+        </div>
+      </div>
+      <img class="hero-logo" src="assets/icon.png" alt="LumaSight Logo" />
+    </section>
+
+    <section id="features">
+      <h2>Features</h2>
+      <p class="lead">Built strictly on Minecraft and Fabric API with optional support for Mod Menu, Iris, and BadOptimizations.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Dual-Engine Lighting</h3>
+          <p>Switch between <code>Gamma</code>, <code>Night Vision</code>, and <code>Hybrid Auto</code>, which switches to flicker-free virtual Night Vision when Iris Shaders are active.</p>
+        </div>
+        <div class="card">
+          <h3>Smart Auto-Cave Sensor</h3>
+          <p>Automatically brightens dark caves, underwater areas, the Nether, and the End using configurable sky and block light thresholds with exit delay.</p>
+        </div>
+        <div class="card">
+          <h3>Three-Tab Settings Menu</h3>
+          <p>Organized into <strong>General</strong>, <strong>Auto-Cave</strong>, and <strong>Display</strong> tabs with live unblurred world preview, Shift-snap sliders, and two-click reset confirmation.</p>
+        </div>
+        <div class="card">
+          <h3>Presets &amp; Timed Boosts</h3>
+          <p>Includes <code>night</code>, <code>cave</code>, <code>balanced</code>, <code>full</code>, and <code>max</code> presets (up to 16 total) plus temporary timed boosts that expire automatically.</p>
+        </div>
+        <div class="card">
+          <h3>HUD Pill &amp; Smooth Fades</h3>
+          <p>Customizable corner pill with opacity control, optional <code>S:x B:y</code> light readout, automatic <code>F1</code>/<code>F3</code> hiding, and Linear / Ease Out / Ease In-Out fade curves.</p>
+        </div>
+        <div class="card">
+          <h3>Fair-Play &amp; Privacy</h3>
+          <p>Pauses during Blindness and Darkness (plus optional Freezing pause). Optional world profiles store truncated SHA-256 hashes only. Zero telemetry.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="versions">
+      <h2>Supported Versions</h2>
+      <p class="lead">Client-side only. Install Fabric Loader and matching Fabric API alongside LumaSight.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Minecraft</th>
+              <th>Loader</th>
+              <th>Java</th>
+              <th>Required</th>
+              <th>Optional</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>26.3</code></td>
+              <td>Fabric <code>&gt;=0.18.0</code></td>
+              <td><code>25+</code></td>
+              <td>Fabric API (<code>0.170.0+26.3</code>)</td>
+              <td>Mod Menu, Iris, BadOptimizations</td>
+              <td><span class="status-ok">Verified</span></td>
+            </tr>
+            <tr>
+              <td><code>26.1</code> – <code>26.1.2</code></td>
+              <td>Fabric <code>&gt;=0.18.0</code></td>
+              <td><code>25+</code></td>
+              <td>Fabric API (<code>0.155.5+26.1.2</code>)</td>
+              <td>Mod Menu, Iris, BadOptimizations</td>
+              <td><span class="status-warn">Pending in-game check</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="commands">
+      <h2>Keybindings &amp; Commands</h2>
+      <p class="lead">All commands support aliases <code>/ls</code> and <code>/bright</code>. Keybinds can be changed under Options &rarr; Controls.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Input</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>G</code></td><td>Toggle brightness ON / OFF (hold + scroll wheel to adjust brightness)</td></tr>
+            <tr><td><code>H</code></td><td>Open the three-tab LumaSight settings menu</td></tr>
+            <tr><td><code>V</code></td><td>Toggle the Auto-Cave sensor</td></tr>
+            <tr><td><code>Unbound</code></td><td>Hold to Peek brightness temporarily</td></tr>
+            <tr><td><code>/lumasight</code></td><td>Open settings screen</td></tr>
+            <tr><td><code>/lumasight toggle | on | off</code></td><td>Toggle or set manual brightness</td></tr>
+            <tr><td><code>/lumasight set &lt;0-1500&gt;</code></td><td>Set target brightness percentage</td></tr>
+            <tr><td><code>/lumasight mode &lt;gamma|nv|auto&gt;</code></td><td>Switch lighting engine mode</td></tr>
+            <tr><td><code>/lumasight cave [on|off|toggle]</code></td><td>Control the Auto-Cave sensor</td></tr>
+            <tr><td><code>/lumasight preset &lt;list|load|save|delete&gt;</code></td><td>Manage named brightness presets</td></tr>
+            <tr><td><code>/lumasight temp &lt;0-1500&gt; &lt;1-3600&gt; | cancel</code></td><td>Start or cancel a temporary timed boost</td></tr>
+            <tr><td><code>/lumasight status | stats | debug</code></td><td>View diagnostics, local session counters, or debug logging</td></tr>
+            <tr><td><code>/lumasight reload | about</code></td><td>Safely reload config/messages or view mod info</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="setup">
+      <h2>Quick Setup</h2>
+      <p class="lead">Configuration lives locally in <code>config/lumasight/config.yml</code> and <code>config/lumasight/messages.yml</code> with automatic backups and safe reload validation.</p>
+      <pre><code>1. Install Fabric Loader 0.18.0+ (Java 25+)
+2. Add Fabric API matching your Minecraft version
+3. Drop LumaSight-1.0.0+mc26.1-26.3.jar into your client mods/ folder
+4. Launch Minecraft — press G to toggle, H for settings, V for Auto-Cave</code></pre>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-row">
+      <span>Copyright &copy; 2026 Ray (RayAstra). All Rights Reserved.</span>
+      <span>
+        <a href="https://github.com/RayAstra/LumaSight">GitHub</a> &middot;
+        <a href="https://github.com/RayAstra/LumaSight/releases">Releases</a> &middot;
+        <a href="https://github.com/RayAstra/LumaSight/issues">Issues</a> &middot;
+        <a href="https://www.rayverse.online">RayVerse</a>
+      </span>
+    </div>
+  </footer>
+</body>
+</html>

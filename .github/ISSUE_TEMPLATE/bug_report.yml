@@ -1,0 +1,39 @@
+name: Bug Report
+description: Report a crash, visual issue, or unexpected behavior in LumaSight
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: mc_version
+    attributes:
+      label: Minecraft Version
+      placeholder: "e.g. 26.3"
+    validations:
+      required: true
+  - type: input
+    id: lumasight_version
+    attributes:
+      label: LumaSight Version
+      placeholder: "e.g. 1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: mods
+    attributes:
+      label: Fabric Loader, Fabric API & Rendering Mods
+      placeholder: "e.g. Fabric Loader 0.20.1, Sodium, Iris, BadOptimizations"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: "1. Enable LumaSight (G)\n2. Enter a cave...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error Reference Code / Log Excerpt
+      description: Paste any ERR-XXXX code or relevant lines from logs/latest.log.
+      render: text

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://rayastra.github.io/LumaSight/
+    about: Read setup instructions, commands, keybinds, and supported versions.
+  - name: GitHub Discussions
+    url: https://github.com/RayAstra/LumaSight/discussions
+    about: Ask general questions and share tips with other players.

@@ -1,0 +1,19 @@
+name: Feature Request
+description: Suggest a new feature, option, or improvement for LumaSight
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Describe Your Idea
+      placeholder: "What would you like LumaSight to do?"
+    validations:
+      required: true
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Why Would This Be Useful?
+      placeholder: "Explain the scenario where this helps."
+    validations:
+      required: false

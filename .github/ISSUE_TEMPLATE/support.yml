@@ -1,0 +1,19 @@
+name: Support / Question
+description: Get help configuring LumaSight, keybinds, or shader compatibility
+title: "[Support] "
+labels: ["question"]
+body:
+  - type: input
+    id: mc_version
+    attributes:
+      label: Minecraft & LumaSight Version
+      placeholder: "e.g. MC 26.3, LumaSight 1.0.0"
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: What Do You Need Help With?
+      placeholder: "Describe your question or setup."
+    validations:
+      required: true
